@@ -1,0 +1,30 @@
+#!/bin/bash
+
+THEMES_DIR="/boot/grub/themes"
+GRUB_CONFIG="/etc/default/grub"
+
+themes=()
+for d in "$THEMES_DIR"/*/; do
+    [[ -d "$d" ]] && themes+=("$d")
+done
+
+if [[ ${#themes[@]} -eq 0 ]]; then
+    exit 1
+fi
+
+selected="${themes[RANDOM % ${#themes[@]}]}"
+theme_file="${selected%/}/theme.txt"
+
+if [[ ! -f "$theme_file" ]]; then
+    exit 1
+fi
+
+if grep -q "^GRUB_THEME=" "$GRUB_CONFIG"; then
+    sed -i "s|^GRUB_THEME=.*|GRUB_THEME=\"$theme_file\"|" "$GRUB_CONFIG"
+else
+    echo "GRUB_THEME=\"$theme_file\"" >> "$GRUB_CONFIG"
+fi
+
+grub-mkconfig -o /boot/grub/grub.cfg
+
+echo "Applied theme: $(basename "${selected%/}")"
